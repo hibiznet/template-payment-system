@@ -15,6 +15,7 @@
         <a class="nav-link <%= path === '/mypage' ? 'active' : '' %>" href="/mypage">마이페이지</a>
         <% if (currentUser.role === 'admin') { %>
           <a class="nav-link <%= path === '/admin' ? 'active' : '' %>" href="/admin">관리자</a>
+          <a class="nav-link <%= path === '/admin/product-periods' ? 'active' : '' %>" href="/admin/product-periods">이용기간 설정</a>
         <% } %>
         <span class="user-chip"><%= currentUser.name %> · <%= currentUser.role %></span>
         <form method="post" action="/logout" class="inline-form">
@@ -26,3 +27,25 @@
     </nav>
   </header>
   <main class="page">
+    <% if (subscriptionNotice && subscriptionNotice.type === 'expired') { %>
+      <div class="modal-backdrop" id="subscriptionExpiredModal">
+        <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="subscriptionExpiredTitle">
+          <p class="eyebrow">Subscription Expired</p>
+          <h2 id="subscriptionExpiredTitle">상품 이용기간이 만료되었습니다.</h2>
+          <p class="muted">
+            <strong><%= subscriptionNotice.productName %></strong> 상품의 이용기간이
+            <strong><%= formatDateTime(subscriptionNotice.expiredAt) %></strong>에 만료되었습니다.
+            계속 이용하려면 상품을 다시 결제해 주세요.
+          </p>
+          <div class="action-row">
+            <a class="primary-button" href="/products">상품 재결제</a>
+            <button class="secondary-button" type="button" data-close-expired-modal>닫기</button>
+          </div>
+        </section>
+      </div>
+      <script>
+        document.querySelector('[data-close-expired-modal]').addEventListener('click', () => {
+          document.getElementById('subscriptionExpiredModal').remove();
+        });
+      </script>
+    <% } %>

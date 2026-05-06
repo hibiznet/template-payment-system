@@ -1,12 +1,17 @@
 {
   "name": "template-payment-system",
-  "version": "1.0.0",
-  "description": "Node + Express + MariaDB SaaS template payment flow with guest/admin sample accounts.",
+  "version": "1.2.0",
+  "description": "Node + Express + MariaDB SaaS template payment flow with usage periods, expiry notices, and upgrade-only payment guard.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "db:init": "mysql -u root -p < database/schema.sql"
+    "db:init": "mysql -u root -p < database/schema.sql",
+    "db:init:win": "cmd /c \"mysql -u root -p < database\\schema.sql\"",
+    "db:migrate:usage-period": "mysql -u root -p < database/migration_add_usage_period.sql",
+    "db:migrate:usage-period:win": "cmd /c \"mysql -u root -p < database\\migration_add_usage_period.sql\"",
+    "db:migrate:upgrade-guard": "mysql -u root -p < database/migration_add_upgrade_guard.sql",
+    "db:migrate:upgrade-guard:win": "cmd /c \"mysql -u root -p < database\\migration_add_upgrade_guard.sql\""
   },
   "keywords": [
     "node",

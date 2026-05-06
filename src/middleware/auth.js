@@ -24,6 +24,12 @@ function attachViewLocals(req, res, next) {
   res.locals.currentUser = req.session.user || null;
   res.locals.path = req.path;
   res.locals.query = req.query || {};
+  res.locals.subscriptionNotice = req.session.subscriptionNotice || null;
+
+  if (req.session.subscriptionNotice) {
+    delete req.session.subscriptionNotice;
+  }
+
   next();
 }
 

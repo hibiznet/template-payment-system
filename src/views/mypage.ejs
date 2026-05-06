@@ -3,7 +3,7 @@
   <div>
     <p class="eyebrow">My Page</p>
     <h1>마이페이지</h1>
-    <p class="muted">로그인 회원 정보와 결제 완료 내역을 확인합니다.</p>
+    <p class="muted">로그인 회원 정보, 현재 이용 상품, 이용기간, 결제 완료 내역을 확인합니다.</p>
   </div>
   <div class="hero-panel">
     <span class="small muted">회원정보</span>
@@ -14,16 +14,64 @@
 </section>
 
 <% if (query.payment === 'completed') { %>
-  <div class="alert success">결제가 완료되어 마이페이지에 반영되었습니다.</div>
+  <div class="alert success">결제가 완료되어 마이페이지에 이용기간과 결제 정보가 반영되었습니다.</div>
+<% } %>
+
+<% const displaySubscription = activeSubscription || latestCompletedPayment; %>
+<% if (displaySubscription) { %>
+  <% const expired = isExpired(displaySubscription.service_expires_at); %>
+  <section class="card subscription-card <%= expired ? 'expired' : '' %>">
+    <div>
+      <span class="small muted"><%= activeSubscription ? '현재 이용 상품' : '최근 만료 상품' %></span>
+      <h2><%= displaySubscription.product_name %></h2>
+      <p class="muted"><%= displaySubscription.product_subtitle %></p>
+      <span class="status <%= expired ? 'canceled' : 'completed' %>"><%= expired ? '만료됨' : '이용 중' %></span>
+    </div>
+    <div class="subscription-meta wide">
+      <div>
+        <span class="small muted">상품 이용기간</span>
+        <strong><%= formatPeriod(displaySubscription.usage_period_value, displaySubscription.usage_period_unit) %></strong>
+      </div>
+      <div>
+        <span class="small muted">이용 시작일</span>
+        <strong><%= formatDateTime(displaySubscription.service_started_at) %></strong>
+      </div>
+      <div>
+        <span class="small muted">이용 종료일</span>
+        <strong><%= formatDateTime(displaySubscription.service_expires_at) %></strong>
+      </div>
+      <div>
+        <span class="small muted">남은 기간 / 경과</span>
+        <% if (expired) { %>
+          <strong class="danger-text"><%= getRemainingLabel(displaySubscription.service_expires_at) %></strong>
+        <% } else { %>
+          <strong class="success-text"><%= getRemainingLabel(displaySubscription.service_expires_at) %></strong>
+        <% } %>
+      </div>
+    </div>
+    <% if (expired) { %>
+      <div class="alert warning inline-alert">이용기간이 만료되었습니다. 상품 화면에서 재결제할 수 있습니다.</div>
+    <% } else { %>
+      <div class="alert info inline-alert">동일/하위 상품 결제는 만료일까지 차단됩니다. 상위 상품은 업그레이드 결제로 진행됩니다.</div>
+    <% } %>
+  </section>
+<% } else { %>
+  <section class="card subscription-card">
+    <div>
+      <span class="small muted">현재 이용 상품</span>
+      <h2>활성 상품 없음</h2>
+      <p class="muted">상품 화면에서 플랜을 선택해 결제를 진행하세요.</p>
+    </div>
+  </section>
 <% } %>
 
 <section class="card">
   <div class="section-head">
     <div>
       <h2>결제 정보</h2>
-      <p class="muted">최근 결제 순으로 표시됩니다.</p>
+      <p class="muted">최근 결제 순으로 표시됩니다. End Date 기준으로 만료 여부와 남은 기간을 계산합니다.</p>
     </div>
-    <a class="secondary-button" href="/products">상품 추가 결제</a>
+    <a class="secondary-button" href="/products">상품 선택</a>
   </div>
 
   <% if (!payments.length) { %>
@@ -37,25 +85,45 @@
         <thead>
           <tr>
             <th>주문번호</th>
+            <th>구분</th>
             <th>상품</th>
             <th>금액</th>
             <th>상태</th>
+            <th>상품 기간</th>
+            <th>이용 시작일</th>
+            <th>End Date</th>
+            <th>남은 기간</th>
             <th>승인번호</th>
-            <th>승인일시</th>
           </tr>
         </thead>
         <tbody>
           <% payments.forEach((payment) => { %>
+            <% const expired = payment.service_expires_at && isExpired(payment.service_expires_at); %>
             <tr>
               <td><code><%= payment.order_no %></code></td>
+              <td><span class="status kind"><%= getPaymentKindLabel(payment.payment_kind) %></span></td>
               <td>
                 <strong><%= payment.product_name %></strong>
                 <span class="block muted small"><%= payment.product_subtitle %></span>
               </td>
               <td><%= formatMoney(payment.amount, payment.currency) %></td>
               <td><span class="status <%= payment.status.toLowerCase() %>"><%= payment.status %></span></td>
+              <td><%= formatPeriod(payment.usage_period_value, payment.usage_period_unit) %></td>
+              <td><%= formatDateTime(payment.service_started_at) %></td>
+              <td>
+                <%= formatDateTime(payment.service_expires_at) %>
+                <% if (expired) { %>
+                  <span class="block small danger-text">만료됨</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (payment.status === 'COMPLETED' && payment.service_expires_at) { %>
+                  <span class="<%= expired ? 'danger-text' : 'success-text' %>"><%= getRemainingLabel(payment.service_expires_at) %></span>
+                <% } else { %>
+                  -
+                <% } %>
+              </td>
               <td><code><%= payment.payment_key || '-' %></code></td>
-              <td><%= formatDateTime(payment.approved_at) %></td>
             </tr>
           <% }); %>
         </tbody>

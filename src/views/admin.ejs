@@ -3,7 +3,10 @@
   <div>
     <p class="eyebrow">Admin</p>
     <h1>관리자 대시보드</h1>
-    <p class="muted">샘플 템플릿의 회원, 상품, 결제 현황을 확인합니다.</p>
+    <p class="muted">샘플 템플릿의 회원, 상품, 결제, 업그레이드, 이용기간 현황을 확인합니다.</p>
+  </div>
+  <div class="action-row">
+    <a class="secondary-button" href="/admin/product-periods">상품 이용기간 설정</a>
   </div>
 </section>
 
@@ -30,7 +33,7 @@
   <div class="section-head">
     <div>
       <h2>최근 결제</h2>
-      <p class="muted">전체 회원의 최근 결제 요청 및 승인 내역입니다.</p>
+      <p class="muted">전체 회원의 최근 결제 요청, 승인 내역, 이용 종료일과 남은 기간입니다.</p>
     </div>
   </div>
 
@@ -45,23 +48,43 @@
           <tr>
             <th>회원</th>
             <th>주문번호</th>
+            <th>구분</th>
             <th>상품</th>
             <th>금액</th>
             <th>상태</th>
+            <th>상품 기간</th>
+            <th>End Date</th>
+            <th>남은 기간</th>
             <th>승인일시</th>
           </tr>
         </thead>
         <tbody>
           <% recentPayments.forEach((payment) => { %>
+            <% const expired = payment.service_expires_at && isExpired(payment.service_expires_at); %>
             <tr>
               <td>
                 <strong><%= payment.user_name %></strong>
                 <span class="block muted small"><%= payment.user_email %></span>
               </td>
               <td><code><%= payment.order_no %></code></td>
+              <td><span class="status kind"><%= getPaymentKindLabel(payment.payment_kind) %></span></td>
               <td><%= payment.product_name %></td>
               <td><%= formatMoney(payment.amount, payment.currency) %></td>
               <td><span class="status <%= payment.status.toLowerCase() %>"><%= payment.status %></span></td>
+              <td><%= formatPeriod(payment.usage_period_value, payment.usage_period_unit) %></td>
+              <td>
+                <%= formatDateTime(payment.service_expires_at) %>
+                <% if (expired) { %>
+                  <span class="block small danger-text">만료됨</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (payment.status === 'COMPLETED' && payment.service_expires_at) { %>
+                  <span class="<%= expired ? 'danger-text' : 'success-text' %>"><%= getRemainingLabel(payment.service_expires_at) %></span>
+                <% } else { %>
+                  -
+                <% } %>
+              </td>
               <td><%= formatDateTime(payment.approved_at) %></td>
             </tr>
           <% }); %>

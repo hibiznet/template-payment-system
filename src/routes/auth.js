@@ -1,8 +1,30 @@
 const express = require('express');
 const { query } = require('../config/db');
 const { verifyPassword } = require('../services/passwordService');
+const { isExpired } = require('../services/subscriptionService');
 
 const router = express.Router();
+
+async function getLatestCompletedPayment(userId) {
+  const rows = await query(
+    `SELECT p.id,
+            p.order_no,
+            p.service_started_at,
+            p.service_expires_at,
+            p.approved_at,
+            pr.name AS product_name,
+            pr.code AS product_code
+       FROM payments p
+       JOIN products pr ON pr.id = p.product_id
+      WHERE p.user_id = ?
+        AND p.status = 'COMPLETED'
+      ORDER BY COALESCE(p.service_expires_at, p.approved_at) DESC, p.id DESC
+      LIMIT 1`,
+    [userId]
+  );
+
+  return rows[0];
+}
 
 router.get('/login', (req, res) => {
   if (req.session.user) return res.redirect('/products');
@@ -31,6 +53,17 @@ router.post('/login', async (req, res, next) => {
       name: user.name,
       role: user.role
     };
+
+    const latestPayment = await getLatestCompletedPayment(user.id);
+    if (latestPayment && isExpired(latestPayment.service_expires_at)) {
+      req.session.subscriptionNotice = {
+        type: 'expired',
+        productName: latestPayment.product_name,
+        productCode: latestPayment.product_code,
+        orderNo: latestPayment.order_no,
+        expiredAt: latestPayment.service_expires_at
+      };
+    }
 
     return res.redirect('/products');
   } catch (error) {

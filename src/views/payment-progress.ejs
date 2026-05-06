@@ -6,7 +6,7 @@
 </section>
 
 <section class="card progress-card" data-payment-id="<%= payment.id %>">
-  <div class="payment-summary">
+  <div class="payment-summary five">
     <div>
       <span class="small muted">주문번호</span>
       <strong><%= payment.order_no %></strong>
@@ -14,6 +14,14 @@
     <div>
       <span class="small muted">상품</span>
       <strong><%= payment.product_name %></strong>
+    </div>
+    <div>
+      <span class="small muted">결제 구분</span>
+      <strong><%= getPaymentKindLabel(payment.payment_kind) %></strong>
+    </div>
+    <div>
+      <span class="small muted">이용기간</span>
+      <strong><%= formatPeriod(payment.usage_period_value, payment.usage_period_unit) %></strong>
     </div>
     <div>
       <span class="small muted">금액</span>
@@ -28,7 +36,7 @@
   <ol class="step-list" id="stepList">
     <li class="active">결제 요청 생성</li>
     <li>게이트웨이 승인 요청</li>
-    <li>결제 승인 완료</li>
+    <li>이용기간 계산</li>
     <li>마이페이지 반영</li>
   </ol>
 
@@ -67,12 +75,12 @@
 
     progressBar.style.width = '75%';
     activateStep(2);
-    statusMessage.textContent = '결제 승인 완료. 결제 정보를 저장합니다.';
+    statusMessage.textContent = '결제 승인 완료. 상품 이용기간과 만료일을 저장합니다.';
 
     setTimeout(() => {
       progressBar.style.width = '100%';
       activateStep(3);
-      alert('결제가 완료되었습니다. 마이페이지에서 결제 정보를 확인합니다.');
+      alert('결제가 완료되었습니다. 마이페이지에서 이용기간과 결제 정보를 확인합니다.');
       window.location.href = result.redirectUrl || '/mypage?payment=completed';
     }, 500);
   }

@@ -5,6 +5,13 @@ const express = require('express');
 const session = require('express-session');
 const { pool } = require('./config/db');
 const { attachViewLocals } = require('./middleware/auth');
+const {
+  formatPeriod,
+  getRemainingDays,
+  getRemainingLabel,
+  getPaymentKindLabel,
+  isExpired
+} = require('./services/subscriptionService');
 
 const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
@@ -48,6 +55,17 @@ app.use((req, res, next) => {
     if (Number.isNaN(date.getTime())) return '-';
     return date.toLocaleString('ko-KR', { hour12: false });
   };
+  res.locals.formatDate = (value) => {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return date.toLocaleDateString('ko-KR');
+  };
+  res.locals.formatPeriod = formatPeriod;
+  res.locals.getRemainingDays = getRemainingDays;
+  res.locals.getRemainingLabel = getRemainingLabel;
+  res.locals.getPaymentKindLabel = getPaymentKindLabel;
+  res.locals.isExpired = isExpired;
   next();
 });
 
