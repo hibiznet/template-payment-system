@@ -1,0 +1,103 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <div>
+    <p class="eyebrow">Admin Refund</p>
+    <h1>결제 취소 및 환불 산정</h1>
+    <p class="muted">결제 완료 건의 취소일, 전체 이용일수, 사용일수, 잔여일수, 환불액을 계산한 뒤 취소 처리합니다.</p>
+  </div>
+  <div class="action-row">
+    <a class="secondary-button" href="/admin">관리자 대시보드</a>
+  </div>
+</section>
+
+<section class="grid two">
+  <article class="card refund-card">
+    <div class="section-head simple">
+      <div>
+        <h2>결제 정보</h2>
+        <p class="muted">취소 대상 결제 건입니다.</p>
+      </div>
+    </div>
+    <div class="detail-list">
+      <div>
+        <span class="small muted">회원</span>
+        <strong><%= payment.user_name %></strong>
+        <span class="block muted"><%= payment.user_email %></span>
+      </div>
+      <div>
+        <span class="small muted">주문번호</span>
+        <code><%= payment.order_no %></code>
+      </div>
+      <div>
+        <span class="small muted">상품</span>
+        <strong><%= payment.product_name %></strong>
+        <span class="block muted"><%= payment.product_subtitle %></span>
+      </div>
+      <div>
+        <span class="small muted">결제금액</span>
+        <strong><%= formatMoney(payment.amount, payment.currency) %></strong>
+      </div>
+      <div>
+        <span class="small muted">결제 구분</span>
+        <span class="status kind"><%= getPaymentKindLabel(payment.payment_kind) %></span>
+      </div>
+      <div>
+        <span class="small muted">승인일시</span>
+        <strong><%= formatDateTime(payment.approved_at) %></strong>
+      </div>
+      <div>
+        <span class="small muted">이용 시작일</span>
+        <strong><%= formatDateTime(payment.service_started_at) %></strong>
+      </div>
+      <div>
+        <span class="small muted">End Date</span>
+        <strong><%= formatDateTime(payment.service_expires_at) %></strong>
+      </div>
+    </div>
+  </article>
+
+  <article class="card refund-card emphasis">
+    <div class="section-head simple">
+      <div>
+        <h2>환불 산정</h2>
+        <p class="muted">부분 사용일은 1일 사용으로 계산합니다.</p>
+      </div>
+    </div>
+    <div class="refund-summary">
+      <div>
+        <span class="small muted">취소 처리일</span>
+        <strong><%= formatDateTime(refundPreview.canceledAt) %></strong>
+      </div>
+      <div>
+        <span class="small muted">전체 이용일수</span>
+        <strong><%= refundPreview.totalServiceDays %>일</strong>
+      </div>
+      <div>
+        <span class="small muted">사용일수</span>
+        <strong><%= refundPreview.usedDays %>일</strong>
+      </div>
+      <div>
+        <span class="small muted">잔여일수</span>
+        <strong class="success-text"><%= refundPreview.remainingDays %>일</strong>
+      </div>
+      <div class="refund-amount-row">
+        <span class="small muted">예상 환불액</span>
+        <strong><%= formatMoney(refundPreview.refundAmount, refundPreview.currency) %></strong>
+      </div>
+    </div>
+    <div class="alert warning inline-alert">
+      확인 버튼을 누르면 결제 상태가 CANCELED로 변경되고, 환불 상태는 템플릿 기준 환불 완료로 기록됩니다.
+    </div>
+    <form method="post" action="/admin/payments/<%= payment.id %>/cancel" class="form-card compact-form">
+      <label>
+        취소 사유
+        <input type="text" name="cancel_reason" maxlength="255" placeholder="예: 고객 요청 취소" value="고객 요청 취소">
+      </label>
+      <div class="action-row">
+        <button class="primary-button danger-button" type="submit">취소 및 환불 처리</button>
+        <a class="secondary-button" href="/admin">돌아가기</a>
+      </div>
+    </form>
+  </article>
+</section>
+<%- include('partials/footer') %>

@@ -2,7 +2,7 @@
 
 Node + Express + MariaDB로 구성한 SaaS형 템플릿 결제 시스템 샘플입니다.
 
-실제 PG사는 연결하지 않았고, `src/services/mockPaymentService.js`에서 승인 대기와 승인 응답을 모의 처리합니다. 토스페이먼츠, 포트원, KG이니시스 등 실제 PG 연동 시 이 파일과 결제 콜백/웹훅 라우트를 교체하면 됩니다.
+실제 PG사는 연결하지 않았고, `src/services/mockPaymentService.js`에서 승인 대기와 승인 응답을 모의 처리합니다. 관리자 취소/환불도 실제 PG 환불 API가 아니라 템플릿용 환불 산정 및 상태 기록 기능입니다.
 
 ## 포함 기능
 
@@ -29,15 +29,23 @@ Node + Express + MariaDB로 구성한 SaaS형 템플릿 결제 시스템 샘플�
   - 이용기간이 남아 있으면 하위 상품 결제 차단
   - 현재 상품보다 높은 상품은 업그레이드 결제로 허용
   - UI 버튼 차단 + 서버 라우트 재검증
+- 관리자 결제 취소/환불 산정
+  - 결제 완료 건 선택 취소
+  - 취소일 기록
+  - 전체 이용일수 / 사용일수 / 잔여일수 계산
+  - 잔여일수 기준 환불액 계산
+  - 환불 상태 기록
 - 로그인 시 이용기간 만료 확인
   - 최근 완료 결제의 이용기간이 지난 경우 재결제 안내 팝업 표시
 - 마이페이지
   - 현재 이용 상품 / 최근 만료 상품 확인
   - 상품 이용기간, 시작일, End Date, 남은 기간 확인
   - 결제 구분: 신규 / 재결제 / 업그레이드
+  - 취소 건의 취소일, 사용일수, 잔여일수, 환불액 확인
 - 관리자 대시보드
   - 회원 수, 활성 상품 수, 결제 건수, 승인 금액
-  - 최근 전체 결제, 결제 구분, End Date, 남은 기간 확인
+  - 취소 건수, 환불 금액
+  - 최근 전체 결제, 결제 구분, End Date, 남은 기간, 취소/환불 정보 확인
 
 ## 기술 스택
 
@@ -56,6 +64,7 @@ template-payment-system/
     schema.sql
     migration_add_usage_period.sql
     migration_add_upgrade_guard.sql
+    migration_add_admin_cancel_refund.sql
   public/
     css/styles.css
   src/
@@ -71,6 +80,7 @@ template-payment-system/
       mockPaymentService.js
       passwordService.js
       subscriptionService.js
+      refundService.js
     views/
       partials/
       login.ejs
@@ -79,6 +89,7 @@ template-payment-system/
       mypage.ejs
       admin.ejs
       admin-product-periods.ejs
+      admin-payment-cancel.ejs
       error.ejs
     server.js
   .env.example
@@ -143,27 +154,33 @@ http://localhost:3000
 
 ### v1.0에서 바로 업그레이드
 
-기존 결제 템플릿에 이용기간 기능이 아직 없다면 아래 마이그레이션을 먼저 실행하세요.
+기존 결제 템플릿에 이용기간 기능이 아직 없다면 아래 순서대로 실행하세요.
 
 ```powershell
 cmd /c "mysql -u root -p < database\migration_add_usage_period.sql"
+cmd /c "mysql -u root -p < database\migration_add_upgrade_guard.sql"
+cmd /c "mysql -u root -p < database\migration_add_admin_cancel_refund.sql"
 ```
 
-이 파일은 이용기간 컬럼과 `payment_kind` 컬럼을 함께 추가합니다.
+### 직전 버전에서 업그레이드
 
-### v1.1 이용기간 버전에서 업그레이드
-
-이미 `migration_add_usage_period.sql`을 적용한 상태라면 아래 파일만 실행하세요.
+이미 이용기간과 업그레이드 차단 기능을 적용한 상태라면 아래 파일만 실행하면 됩니다.
 
 ```powershell
-cmd /c "mysql -u root -p < database\migration_add_upgrade_guard.sql"
+cmd /c "mysql -u root -p < database\migration_add_admin_cancel_refund.sql"
 ```
 
-이 마이그레이션은 다음 작업을 수행합니다.
+마이그레이션은 다음 컬럼을 추가합니다.
 
-- `payments.payment_kind` 추가
-- 결제 제한 조회용 인덱스 추가
-- 기존 결제의 결제 구분 기본값을 `NEW`로 설정
+- `canceled_at`
+- `cancel_reason`
+- `canceled_by_user_id`
+- `total_service_days`
+- `used_days`
+- `remaining_days`
+- `refund_amount`
+- `refund_status`
+- `refunded_at`
 
 ## 주요 화면 흐름
 
@@ -183,8 +200,14 @@ cmd /c "mysql -u root -p < database\migration_add_upgrade_guard.sql"
   -> 완료 팝업
 /mypage
   -> 현재 이용 상품, 상품 기간, 시작일, End Date, 남은 기간 확인
+  -> 취소 건의 취소일, 사용일수, 잔여일수, 환불액 확인
 /admin
   -> 관리자 계정만 접근 가능
+  -> 결제 완료 건의 취소/환불 버튼 제공
+/admin/payments/:id/cancel
+  -> 취소 전 환불 산정 미리보기
+  -> 취소 사유 입력
+  -> 결제 상태 CANCELED 및 환불 정보 저장
 /admin/product-periods
   -> 상품별 이용기간 설정
 ```
@@ -218,6 +241,25 @@ AND service_expires_at > NOW()
 | Pro | Basic/Pro | 차단 |
 | Pro | Enterprise | 업그레이드 허용 |
 | Enterprise | Basic/Pro/Enterprise | 차단 |
+
+관리자가 결제 완료 건을 취소하면 해당 결제는 `CANCELED`가 되므로 활성 이용권 판단에서 제외됩니다.
+
+## 취소/환불 산정 정책
+
+이 프로젝트의 환불은 실제 PG 환불이 아닌 템플릿용 산정 로직입니다.
+
+```text
+전체 이용일수 = ceil((service_expires_at - service_started_at) / 1일)
+사용일수 = ceil((canceled_at - service_started_at) / 1일)
+잔여일수 = max(전체 이용일수 - 사용일수, 0)
+환불액 = 결제금액 × 잔여일수 / 전체 이용일수
+```
+
+- 부분 사용일은 1일 사용으로 계산합니다.
+- 이미 End Date가 지난 결제는 잔여일수 0일, 환불액 0원으로 계산됩니다.
+- KRW 환불액은 원 단위로 반올림합니다.
+- 취소 처리 시 `payments.status`는 `CANCELED`, `refund_status`는 `REFUNDED`로 저장됩니다.
+- 운영 PG 연동 시 `refund_status`는 `PENDING` 또는 별도 상태로 확장하고, PG 환불 성공 웹훅 수신 후 `REFUNDED`로 확정하는 구조가 적합합니다.
 
 ## DB 설계 요약
 
@@ -262,26 +304,30 @@ AND service_expires_at > NOW()
 | approved_at | 승인일시 |
 | service_started_at | 이용 시작일시 |
 | service_expires_at | 이용 종료일시, End Date |
+| canceled_at | 관리자 취소일시 |
+| cancel_reason | 취소 사유 |
+| canceled_by_user_id | 취소 처리 관리자 |
+| total_service_days | 전체 이용일수 |
+| used_days | 취소 시점 기준 사용일수 |
+| remaining_days | 취소 시점 기준 잔여일수 |
+| refund_amount | 환불 산정 금액 |
+| refund_status | NONE/CALCULATED/REFUNDED |
+| refunded_at | 환불 처리일시 |
 | raw_response | PG 응답 원문 JSON |
-
-## 이용기간 계산 정책
-
-- 결제 승인 완료 시점이 이용 시작일입니다.
-- 상품의 현재 `usage_period_value`, `usage_period_unit` 기준으로 만료일을 계산합니다.
-- 관리자 화면에서 기간을 바꾸면 신규 결제부터 적용됩니다.
-- 기존 결제의 만료일은 결제 당시 확정된 값으로 유지됩니다.
-- 로그인 시 최근 완료 결제의 `service_expires_at`이 현재 시각보다 과거이면 재결제 안내 팝업을 표시합니다.
-- 마이페이지와 관리자 화면은 `service_expires_at` 기준으로 남은 기간 또는 만료 경과일을 계산합니다.
 
 ## 실제 PG 연동 시 교체 지점
 
 1. `src/services/mockPaymentService.js`
    - `approvePayment()` 내부를 실제 PG 승인 API 호출로 변경합니다.
-2. `src/routes/payments.js`
+2. `src/services/refundService.js`
+   - 내부 환불 산정 정책을 서비스 약관에 맞게 변경합니다.
+3. `src/routes/payments.js`
    - `POST /payments/:id/process`에서 클라이언트 결제 인증값을 받아 승인 API에 전달하도록 수정합니다.
-3. 웹훅 라우트 추가
+4. `src/routes/admin.js`
+   - `POST /admin/payments/:id/cancel`에서 실제 PG 취소/환불 API를 호출하도록 확장합니다.
+5. 웹훅 라우트 추가
    - 결제 취소, 환불, 실패, 정산 이벤트 수신용 `/webhooks/payment-provider` 같은 엔드포인트를 추가합니다.
-4. 세션 저장소 교체
+6. 세션 저장소 교체
    - 현재는 샘플용 MemoryStore입니다. 운영에서는 Redis 또는 DB 기반 세션 저장소를 사용하세요.
 
 ## 보안/운영 메모
@@ -290,4 +336,4 @@ AND service_expires_at > NOW()
 - HTTPS, CSRF 방어, 요청 검증, 결제 금액 재검증, 웹훅 서명 검증은 운영 적용 전 반드시 추가해야 합니다.
 - 결제 금액은 클라이언트 입력값을 신뢰하지 않고 DB의 상품 가격 기준으로 생성합니다.
 - 결제 제한은 UI뿐 아니라 `POST /payments/create`, `POST /payments/:id/process`에서 서버 측으로 재검증합니다.
-- 결제 승인 후 `payments.raw_response`에 PG 응답 원문과 이용기간 계산 결과를 저장하도록 설계했습니다.
+- 관리자 환불은 운영 적용 시 권한 분리, 이중 확인, 감사 로그, PG 환불 결과 검증을 추가하는 편이 안전합니다.

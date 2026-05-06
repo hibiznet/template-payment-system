@@ -5,6 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const { pool } = require('./config/db');
 const { attachViewLocals } = require('./middleware/auth');
+const { getRefundStatusLabel } = require('./services/refundService');
 const {
   formatPeriod,
   getRemainingDays,
@@ -65,6 +66,7 @@ app.use((req, res, next) => {
   res.locals.getRemainingDays = getRemainingDays;
   res.locals.getRemainingLabel = getRemainingLabel;
   res.locals.getPaymentKindLabel = getPaymentKindLabel;
+  res.locals.getRefundStatusLabel = getRefundStatusLabel;
   res.locals.isExpired = isExpired;
   next();
 });

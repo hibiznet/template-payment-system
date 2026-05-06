@@ -50,6 +50,15 @@ CREATE TABLE payments (
   approved_at DATETIME DEFAULT NULL,
   service_started_at DATETIME DEFAULT NULL,
   service_expires_at DATETIME DEFAULT NULL,
+  canceled_at DATETIME DEFAULT NULL,
+  cancel_reason VARCHAR(255) DEFAULT NULL,
+  canceled_by_user_id INT UNSIGNED DEFAULT NULL,
+  total_service_days INT UNSIGNED DEFAULT NULL,
+  used_days INT UNSIGNED DEFAULT NULL,
+  remaining_days INT UNSIGNED DEFAULT NULL,
+  refund_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  refund_status ENUM('NONE', 'CALCULATED', 'REFUNDED') NOT NULL DEFAULT 'NONE',
+  refunded_at DATETIME DEFAULT NULL,
   raw_response JSON DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -58,8 +67,11 @@ CREATE TABLE payments (
   KEY idx_payments_product_id (product_id),
   KEY idx_payments_user_status_expiry (user_id, status, service_expires_at),
   KEY idx_payments_user_status_product (user_id, status, product_id),
+  KEY idx_payments_cancel_status (status, canceled_at),
+  KEY idx_payments_canceled_by_user_id (canceled_by_user_id),
   CONSTRAINT fk_payments_user FOREIGN KEY (user_id) REFERENCES users(id),
-  CONSTRAINT fk_payments_product FOREIGN KEY (product_id) REFERENCES products(id)
+  CONSTRAINT fk_payments_product FOREIGN KEY (product_id) REFERENCES products(id),
+  CONSTRAINT fk_payments_canceled_by_user FOREIGN KEY (canceled_by_user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO users (email, name, role, password_hash) VALUES

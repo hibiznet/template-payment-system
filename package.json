@@ -1,7 +1,7 @@
 {
   "name": "template-payment-system",
-  "version": "1.2.0",
-  "description": "Node + Express + MariaDB SaaS template payment flow with usage periods, expiry notices, and upgrade-only payment guard.",
+  "version": "1.3.0",
+  "description": "Node + Express + MariaDB SaaS template payment flow with usage periods, upgrade guard, and admin cancel/refund calculation.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -11,7 +11,9 @@
     "db:migrate:usage-period": "mysql -u root -p < database/migration_add_usage_period.sql",
     "db:migrate:usage-period:win": "cmd /c \"mysql -u root -p < database\\migration_add_usage_period.sql\"",
     "db:migrate:upgrade-guard": "mysql -u root -p < database/migration_add_upgrade_guard.sql",
-    "db:migrate:upgrade-guard:win": "cmd /c \"mysql -u root -p < database\\migration_add_upgrade_guard.sql\""
+    "db:migrate:upgrade-guard:win": "cmd /c \"mysql -u root -p < database\\migration_add_upgrade_guard.sql\"",
+    "db:migrate:cancel-refund": "mysql -u root -p < database/migration_add_admin_cancel_refund.sql",
+    "db:migrate:cancel-refund:win": "cmd /c \"mysql -u root -p < database\\migration_add_admin_cancel_refund.sql\""
   },
   "keywords": [
     "node",

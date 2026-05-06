@@ -710,3 +710,85 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+.metric-grid.six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.section-head.simple {
+  padding: 0 0 18px;
+  border-bottom: 0;
+}
+
+.table-action {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.refund-card {
+  padding: 24px;
+}
+
+.refund-card.emphasis {
+  border-color: #bfdbfe;
+}
+
+.detail-list,
+.refund-summary {
+  display: grid;
+  gap: 12px;
+}
+
+.detail-list > div,
+.refund-summary > div {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #f8fafc;
+}
+
+.refund-amount-row {
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+
+.refund-amount-row strong {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+}
+
+.compact-form {
+  margin-top: 18px;
+  padding: 0;
+  box-shadow: none;
+  border: 0;
+}
+
+.danger-button {
+  background: var(--error);
+}
+
+.danger-button:hover {
+  background: #991b1b;
+}
+
+.status.refunded {
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+@media (max-width: 1180px) {
+  .metric-grid.six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 920px) {
+  .metric-grid.six {
+    grid-template-columns: 1fr;
+  }
+}

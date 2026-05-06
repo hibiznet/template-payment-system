@@ -3,14 +3,18 @@
   <div>
     <p class="eyebrow">Admin</p>
     <h1>관리자 대시보드</h1>
-    <p class="muted">샘플 템플릿의 회원, 상품, 결제, 업그레이드, 이용기간 현황을 확인합니다.</p>
+    <p class="muted">회원, 상품, 결제, 업그레이드, 이용기간, 관리자 취소/환불 현황을 확인합니다.</p>
   </div>
   <div class="action-row">
     <a class="secondary-button" href="/admin/product-periods">상품 이용기간 설정</a>
   </div>
 </section>
 
-<section class="metric-grid">
+<% if (query.cancel === 'completed') { %>
+  <div class="alert success">결제 취소와 환불 산정 처리가 완료되었습니다.</div>
+<% } %>
+
+<section class="metric-grid six">
   <div class="metric-card">
     <span>회원</span>
     <strong><%= summary.user_count %></strong>
@@ -27,13 +31,21 @@
     <span>승인 금액</span>
     <strong><%= formatMoney(summary.completed_amount, 'KRW') %></strong>
   </div>
+  <div class="metric-card">
+    <span>취소 건수</span>
+    <strong><%= summary.canceled_payment_count %></strong>
+  </div>
+  <div class="metric-card">
+    <span>환불 금액</span>
+    <strong><%= formatMoney(summary.refunded_amount, 'KRW') %></strong>
+  </div>
 </section>
 
 <section class="card">
   <div class="section-head">
     <div>
       <h2>최근 결제</h2>
-      <p class="muted">전체 회원의 최근 결제 요청, 승인 내역, 이용 종료일과 남은 기간입니다.</p>
+      <p class="muted">결제 완료 건은 선택해서 관리자 취소/환불 산정을 진행할 수 있습니다.</p>
     </div>
   </div>
 
@@ -55,7 +67,9 @@
             <th>상품 기간</th>
             <th>End Date</th>
             <th>남은 기간</th>
+            <th>취소/환불</th>
             <th>승인일시</th>
+            <th>관리</th>
           </tr>
         </thead>
         <tbody>
@@ -74,18 +88,37 @@
               <td><%= formatPeriod(payment.usage_period_value, payment.usage_period_unit) %></td>
               <td>
                 <%= formatDateTime(payment.service_expires_at) %>
-                <% if (expired) { %>
+                <% if (expired && payment.status === 'COMPLETED') { %>
                   <span class="block small danger-text">만료됨</span>
                 <% } %>
               </td>
               <td>
                 <% if (payment.status === 'COMPLETED' && payment.service_expires_at) { %>
                   <span class="<%= expired ? 'danger-text' : 'success-text' %>"><%= getRemainingLabel(payment.service_expires_at) %></span>
+                <% } else if (payment.status === 'CANCELED' && payment.canceled_at) { %>
+                  <span class="muted">취소됨</span>
+                <% } else { %>
+                  -
+                <% } %>
+              </td>
+              <td>
+                <% if (payment.status === 'CANCELED' && payment.canceled_at) { %>
+                  <strong><%= formatMoney(payment.refund_amount, payment.currency) %></strong>
+                  <span class="block small muted"><%= getRefundStatusLabel(payment.refund_status) %></span>
+                  <span class="block small muted">취소일: <%= formatDateTime(payment.canceled_at) %></span>
+                  <span class="block small muted">사용 <%= payment.used_days || 0 %>일 / 잔여 <%= payment.remaining_days || 0 %>일</span>
                 <% } else { %>
                   -
                 <% } %>
               </td>
               <td><%= formatDateTime(payment.approved_at) %></td>
+              <td>
+                <% if (payment.status === 'COMPLETED') { %>
+                  <a class="secondary-button table-action" href="/admin/payments/<%= payment.id %>/cancel">취소/환불</a>
+                <% } else { %>
+                  <span class="muted small">처리 불가</span>
+                <% } %>
+              </td>
             </tr>
           <% }); %>
         </tbody>

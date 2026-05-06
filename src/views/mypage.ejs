@@ -93,6 +93,7 @@
             <th>이용 시작일</th>
             <th>End Date</th>
             <th>남은 기간</th>
+            <th>취소/환불</th>
             <th>승인번호</th>
           </tr>
         </thead>
@@ -119,6 +120,18 @@
               <td>
                 <% if (payment.status === 'COMPLETED' && payment.service_expires_at) { %>
                   <span class="<%= expired ? 'danger-text' : 'success-text' %>"><%= getRemainingLabel(payment.service_expires_at) %></span>
+                <% } else if (payment.status === 'CANCELED' && payment.canceled_at) { %>
+                  <span class="muted">취소됨</span>
+                <% } else { %>
+                  -
+                <% } %>
+              </td>
+              <td>
+                <% if (payment.status === 'CANCELED' && payment.canceled_at) { %>
+                  <strong><%= formatMoney(payment.refund_amount, payment.currency) %></strong>
+                  <span class="block small muted"><%= getRefundStatusLabel(payment.refund_status) %></span>
+                  <span class="block small muted">취소일: <%= formatDateTime(payment.canceled_at) %></span>
+                  <span class="block small muted">사용 <%= payment.used_days || 0 %>일 / 잔여 <%= payment.remaining_days || 0 %>일</span>
                 <% } else { %>
                   -
                 <% } %>
