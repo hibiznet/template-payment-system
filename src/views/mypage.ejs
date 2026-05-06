@@ -1,0 +1,66 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <div>
+    <p class="eyebrow">My Page</p>
+    <h1>마이페이지</h1>
+    <p class="muted">로그인 회원 정보와 결제 완료 내역을 확인합니다.</p>
+  </div>
+  <div class="hero-panel">
+    <span class="small muted">회원정보</span>
+    <strong><%= currentUser.name %></strong>
+    <span><%= currentUser.email %></span>
+    <span class="role-tag"><%= currentUser.role %></span>
+  </div>
+</section>
+
+<% if (query.payment === 'completed') { %>
+  <div class="alert success">결제가 완료되어 마이페이지에 반영되었습니다.</div>
+<% } %>
+
+<section class="card">
+  <div class="section-head">
+    <div>
+      <h2>결제 정보</h2>
+      <p class="muted">최근 결제 순으로 표시됩니다.</p>
+    </div>
+    <a class="secondary-button" href="/products">상품 추가 결제</a>
+  </div>
+
+  <% if (!payments.length) { %>
+    <div class="empty-state">
+      <h3>아직 결제 내역이 없습니다.</h3>
+      <p class="muted">상품 화면에서 SaaS 플랜을 선택해 결제 플로우를 테스트하세요.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>주문번호</th>
+            <th>상품</th>
+            <th>금액</th>
+            <th>상태</th>
+            <th>승인번호</th>
+            <th>승인일시</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% payments.forEach((payment) => { %>
+            <tr>
+              <td><code><%= payment.order_no %></code></td>
+              <td>
+                <strong><%= payment.product_name %></strong>
+                <span class="block muted small"><%= payment.product_subtitle %></span>
+              </td>
+              <td><%= formatMoney(payment.amount, payment.currency) %></td>
+              <td><span class="status <%= payment.status.toLowerCase() %>"><%= payment.status %></span></td>
+              <td><code><%= payment.payment_key || '-' %></code></td>
+              <td><%= formatDateTime(payment.approved_at) %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

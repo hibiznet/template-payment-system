@@ -1,0 +1,41 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <div>
+    <p class="eyebrow">SaaS Pricing</p>
+    <h1>상품 선택</h1>
+    <p class="muted">기본, 프로, 엔터프라이즈 중 하나를 선택하면 결제 진행 화면으로 이동합니다.</p>
+  </div>
+  <div class="hero-panel">
+    <span class="small muted">로그인 계정</span>
+    <strong><%= currentUser.email %></strong>
+  </div>
+</section>
+
+<section class="pricing-grid">
+  <% products.forEach((product) => { %>
+    <article class="price-card <%= product.code === 'pro' ? 'featured' : '' %>">
+      <% if (product.code === 'pro') { %>
+        <div class="badge">추천</div>
+      <% } %>
+      <div class="price-card-head">
+        <p class="eyebrow"><%= product.code %></p>
+        <h2><%= product.name %></h2>
+        <p class="muted"><%= product.subtitle %></p>
+      </div>
+      <div class="price">
+        <strong><%= formatMoney(product.monthly_price, product.currency) %></strong>
+        <span>/ 월</span>
+      </div>
+      <ul class="feature-list">
+        <% product.features.forEach((feature) => { %>
+          <li><%= feature %></li>
+        <% }); %>
+      </ul>
+      <form method="post" action="/payments/create">
+        <input type="hidden" name="product_id" value="<%= product.id %>">
+        <button class="primary-button full" type="submit"><%= product.name %> 선택 후 결제</button>
+      </form>
+    </article>
+  <% }); %>
+</section>
+<%- include('partials/footer') %>

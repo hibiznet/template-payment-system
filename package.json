@@ -1,0 +1,33 @@
+{
+  "name": "template-payment-system",
+  "version": "1.0.0",
+  "description": "Node + Express + MariaDB SaaS template payment flow with guest/admin sample accounts.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "db:init": "mysql -u root -p < database/schema.sql"
+  },
+  "keywords": [
+    "node",
+    "express",
+    "mariadb",
+    "saas",
+    "payment-template"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "mysql2": "^3.11.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

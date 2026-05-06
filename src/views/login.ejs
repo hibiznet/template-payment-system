@@ -1,0 +1,57 @@
+<%- include('partials/header') %>
+<section class="hero narrow">
+  <div>
+    <p class="eyebrow">Sample Auth</p>
+    <h1>회원 로그인</h1>
+    <p class="muted">샘플 계정으로 로그인한 뒤 SaaS 상품 선택 및 결제 플로우를 확인할 수 있습니다.</p>
+  </div>
+</section>
+
+<% if (query.error === 'invalid_credentials') { %>
+  <div class="alert error">이메일 또는 비밀번호가 올바르지 않습니다.</div>
+<% } %>
+<% if (query.error === 'login_required') { %>
+  <div class="alert error">로그인이 필요한 화면입니다.</div>
+<% } %>
+<% if (query.success === 'logout') { %>
+  <div class="alert success">정상 로그아웃되었습니다.</div>
+<% } %>
+
+<section class="grid two login-grid">
+  <form class="card form-card" method="post" action="/login">
+    <label>
+      이메일
+      <input name="email" type="email" value="guest@example.com" required>
+    </label>
+    <label>
+      비밀번호
+      <input name="password" type="password" value="guest123" required>
+    </label>
+    <button class="primary-button" type="submit">로그인</button>
+  </form>
+
+  <aside class="card sample-card">
+    <h2>샘플 계정</h2>
+    <div class="sample-account">
+      <strong>게스트</strong>
+      <span>guest@example.com / guest123</span>
+      <button type="button" data-email="guest@example.com" data-password="guest123">게스트 입력</button>
+    </div>
+    <div class="sample-account">
+      <strong>관리자</strong>
+      <span>admin@example.com / admin123</span>
+      <button type="button" data-email="admin@example.com" data-password="admin123">관리자 입력</button>
+    </div>
+    <p class="small muted">관리자는 관리자 대시보드에서 전체 결제 현황을 확인할 수 있습니다.</p>
+  </aside>
+</section>
+
+<script>
+  document.querySelectorAll('[data-email]').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.querySelector('[name="email"]').value = button.dataset.email;
+      document.querySelector('[name="password"]').value = button.dataset.password;
+    });
+  });
+</script>
+<%- include('partials/footer') %>

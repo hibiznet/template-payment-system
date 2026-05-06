@@ -1,0 +1,86 @@
+<%- include('partials/header') %>
+<section class="hero narrow center">
+  <p class="eyebrow">Payment Processing</p>
+  <h1>결제 진행 중</h1>
+  <p class="muted">모의 결제 게이트웨이에서 승인 처리를 진행합니다.</p>
+</section>
+
+<section class="card progress-card" data-payment-id="<%= payment.id %>">
+  <div class="payment-summary">
+    <div>
+      <span class="small muted">주문번호</span>
+      <strong><%= payment.order_no %></strong>
+    </div>
+    <div>
+      <span class="small muted">상품</span>
+      <strong><%= payment.product_name %></strong>
+    </div>
+    <div>
+      <span class="small muted">금액</span>
+      <strong><%= formatMoney(payment.amount, payment.currency) %></strong>
+    </div>
+  </div>
+
+  <div class="progress-shell">
+    <div id="progressBar" class="progress-bar" style="width: 10%"></div>
+  </div>
+
+  <ol class="step-list" id="stepList">
+    <li class="active">결제 요청 생성</li>
+    <li>게이트웨이 승인 요청</li>
+    <li>결제 승인 완료</li>
+    <li>마이페이지 반영</li>
+  </ol>
+
+  <p id="statusMessage" class="muted">결제 처리를 시작합니다.</p>
+</section>
+
+<script>
+  const paymentId = document.querySelector('[data-payment-id]').dataset.paymentId;
+  const progressBar = document.getElementById('progressBar');
+  const stepList = document.getElementById('stepList');
+  const statusMessage = document.getElementById('statusMessage');
+
+  function activateStep(index) {
+    [...stepList.children].forEach((item, itemIndex) => {
+      item.classList.toggle('active', itemIndex <= index);
+    });
+  }
+
+  async function runPayment() {
+    progressBar.style.width = '35%';
+    activateStep(1);
+    statusMessage.textContent = '게이트웨이 승인 요청 중입니다.';
+
+    const response = await fetch(`/payments/${paymentId}/process`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      progressBar.style.width = '100%';
+      statusMessage.textContent = result.message || '결제 처리에 실패했습니다.';
+      alert(statusMessage.textContent);
+      return;
+    }
+
+    progressBar.style.width = '75%';
+    activateStep(2);
+    statusMessage.textContent = '결제 승인 완료. 결제 정보를 저장합니다.';
+
+    setTimeout(() => {
+      progressBar.style.width = '100%';
+      activateStep(3);
+      alert('결제가 완료되었습니다. 마이페이지에서 결제 정보를 확인합니다.');
+      window.location.href = result.redirectUrl || '/mypage?payment=completed';
+    }, 500);
+  }
+
+  runPayment().catch((error) => {
+    console.error(error);
+    statusMessage.textContent = '결제 처리 중 네트워크 오류가 발생했습니다.';
+    alert(statusMessage.textContent);
+  });
+</script>
+<%- include('partials/footer') %>
